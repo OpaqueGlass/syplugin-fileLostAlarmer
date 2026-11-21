@@ -8,20 +8,17 @@
   "frontends": ["all"],
   "displayName": {
     "default": "fileLostAlarmer",
-    "en_US": "fileLostAlarmer",
-    "zh_CN": "同步删除文件检查提示"
+    "zh-CN": "同步删除文件检查提示"
   },
   "description": {
-    "default": "fileLostAlarmer",
-    "en_US": "Check snapshots after built-in sync and warn when files are deleted",
-    "zh_CN": "在内置同步执行完成后，检查快照情况，在发生删除文件时提醒用户"
+    "default": "Check snapshots after built-in sync and warn when files are deleted",
+    "zh-CN": "在内置同步执行完成后，检查快照情况，在发生删除文件时提醒用户"
   },
   "readme": {
-    "en_US": "README.md",
-    "zh_CN": "README_zh_CN.md"
+    "default": "README.md",
+    "zh-CN": "README_zh_CN.md"
   },
-  "i18n": ["zh_CN", "en_US"],
   "funding": {
-    "custom": "https://wj.qq.com/s2/12395364/b69f/"
+    "custom": ["https://wj.qq.com/s2/12395364/b69f/"]
   }
 }
