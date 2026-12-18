@@ -2,7 +2,7 @@
   "name": "syplugin-fileLostAlarmer",
   "author": "OpaqueGlass",
   "url": "https://github.com/OpaqueGlass/syplugin-fileLostAlarmer",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "minAppVersion": "2.9.0",
   "backends": ["all"],
   "frontends": ["all"],

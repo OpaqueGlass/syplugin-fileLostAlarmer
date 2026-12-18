@@ -1,6 +1,6 @@
 {
   "name": "syplugin-fileLostAlarmer",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "在思源内置同步完成后检查快照与资源文件，发生文件删除时提示用户确认",
   "repository": "https://github.com/OpaqueGlass/syplugin-fileLostAlarmer",

@@ -1,3 +1,71 @@
 .og-file-lost-dialog-number {
     font-weight: bold;
 }
+
+.og-fla-table-caption {
+    margin: 6px 0 4px;
+    font-weight: bold;
+}
+
+.og-fla-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-bottom: 8px;
+
+    th,
+    td {
+        padding: 4px 8px;
+        text-align: left;
+        border-bottom: 1px solid var(--b3-border-color);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    th {
+        background: var(--b3-theme-background-light);
+    }
+
+    th:first-child,
+    td:first-child {
+        width: 35%;
+    }
+
+    th:nth-child(2),
+    td:nth-child(2) {
+        width: 15%;
+    }
+
+    .og-fla-table-empty {
+        color: var(--b3-theme-on-surface-light);
+        font-style: italic;
+    }
+
+    &.og-fla-table-cc {
+        th,
+        td {
+            overflow: visible;
+        }
+
+        th:nth-child(1),
+        td:nth-child(1) {
+            width: 28%;
+        }
+
+        th:nth-child(2),
+        td:nth-child(2) {
+            width: 37%;
+        }
+
+        th:nth-child(3),
+        td:nth-child(3),
+        th:nth-child(4),
+        td:nth-child(4),
+        th:nth-child(5),
+        td:nth-child(5) {
+            width: 35% / 3;
+            text-align: center;
+        }
+    }
+}

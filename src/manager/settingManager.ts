@@ -14,6 +14,8 @@ const defaultSetting: any = {
     checkRepoSnapshotSingleTypeCount: 50,
     checkLastSnapshotRemoveThreshold: 50,
     checkLastSnapshot3rdFileLostThreshold: 50,
+    checkDocDeleteBlockThreshold: 10,
+    checkDocModifyBlockThreshold: 10,
     alwaysShowSummaryDialog: false,
 };
 
@@ -29,6 +31,8 @@ export function initSettingProperty() {
             new ConfigProperty({"key": "checkRepoSnapshotSingleTypeCount", "type": "NUMBER", min: 0, max: 1200}),
             new ConfigProperty({"key": "checkLastSnapshotRemoveThreshold", "type": "NUMBER", min: 0, max: 1200}),
             new ConfigProperty({"key": "checkLastSnapshot3rdFileLostThreshold", "type": "NUMBER", min: 0, max: 1200}),
+            new ConfigProperty({"key": "checkDocDeleteBlockThreshold", "type": "NUMBER", min: 0, max: 1200}),
+            new ConfigProperty({"key": "checkDocModifyBlockThreshold", "type": "NUMBER", min: 0, max: 1200}),
             new ConfigProperty({"key": "alwaysShowSummaryDialog", "type": "SWITCH"}),
         ]}),
         new TabProperty({"key": "about", "iconKey": "iconInfo", props: [

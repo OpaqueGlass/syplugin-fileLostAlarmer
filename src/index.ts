@@ -1,8 +1,8 @@
-import { Plugin } from "siyuan";
+import { Plugin, showMessage } from "siyuan";
 import "@/index.scss";
 
 import { isMobile } from "siyuan-plugin-uni-helper/api";
-import { debugPush, errorPush, logPush, registerPlugin, showPluginMessage } from "siyuan-plugin-uni-helper/core";
+import { debugPush, errorPush, lang, logPush, registerPlugin, showPluginMessage } from "siyuan-plugin-uni-helper/core";
 import { openSetting } from "siyuan-plugin-uni-helper/settings";
 import { initSettingProperty, loadSettings } from '@/manager/settingManager';
 import EventHandler from "./manager/eventHandler";
@@ -28,13 +28,25 @@ export default class FileLostAlarmerPlugin extends Plugin {
 
         this.myEventHandler = new EventHandler();
         this.addIcons(CHECK_ICON);
-        this.addTopBar({
+        const checkButton = this.addTopBar({
             icon: "iconPackageCheck",
             title: this.i18n["check_file_lost_btn"] ?? "立即检查最近快照情况",
             position: "right",
             callback: () => {
-                // 手动点击跳过去重，直接展示本次检查结果
-                runCheck(true);
+                // 手动点击跳过去重，直接展示本次检查结果；toast 与忙碌态仅手动触发时给
+                runCheck(true, {
+                    onStart: () => {
+                        showMessage(lang("alert_checking"));
+                        checkButton.setAttribute("aria-busy", "true");
+                        checkButton.style.pointerEvents = "none";
+                        checkButton.style.opacity = "0.5";
+                    },
+                    onFinish: () => {
+                        checkButton.removeAttribute("aria-busy");
+                        checkButton.style.pointerEvents = "";
+                        checkButton.style.opacity = "";
+                    },
+                });
             },
         });
     }

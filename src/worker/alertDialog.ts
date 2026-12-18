@@ -4,7 +4,10 @@ import { isMobile } from "siyuan-plugin-uni-helper/api";
 import { getReadOnlyGSettings } from "@/manager/settingManager";
 import { CONSTANTS } from "@/constants";
 import { addIgnored, isIgnored } from "@/worker/alertState";
-import type { CheckResult } from "@/worker/checker";
+import type { CheckResult, RemovedFileItem } from "@/worker/checker";
+
+/** 表格最多展示的行数，超出部分折叠 */
+const TABLE_MAX_ROWS = 30;
 
 /** 结果各项的告警级别，沿用旧版图标取值 */
 interface CheckIcons {
@@ -12,6 +15,7 @@ interface CheckIcons {
     fileCount: string;
     deleteFileCount: string;
     delete3rdFileCount: string;
+    contentChange: string;
     deleteFileIdCount: string;
 }
 
@@ -101,8 +105,22 @@ function buildIcons(data: CheckResult): CheckIcons {
         fileCount: getWarningEmoji(Math.max(data.repoSYFileLostCount, data.repoPNGFileLostCount, data.repoJPGFileLostCount), setting.checkRepoSnapshotSingleTypeCount),
         deleteFileCount: getWarningEmoji(data.repoLastSnapshotRemoveList.length, setting.checkLastSnapshotRemoveThreshold),
         delete3rdFileCount: getWarningEmoji(data.repoLastSnapshotRemove3rdFileList.length, setting.checkLastSnapshot3rdFileLostThreshold),
+        contentChange: buildContentChangeIcon(data, setting),
         deleteFileIdCount: CONSTANTS.ICON_SUCCESS,
     };
+}
+
+/**
+ * 内容变更的整体图标：任一文档超阈值即告警，有明细但未超阈值用问号，无明细视为正常。
+ */
+function buildContentChangeIcon(data: CheckResult, setting: ReturnType<typeof getReadOnlyGSettings>): string {
+    if (data.contentChangeList.length === 0) {
+        return CONSTANTS.ICON_SUCCESS;
+    }
+    const overThreshold = data.contentChangeList.some((item) =>
+        item.deleted > setting.checkDocDeleteBlockThreshold
+        || item.modified > setting.checkDocModifyBlockThreshold);
+    return overThreshold ? CONSTANTS.ICON_WARN : CONSTANTS.ICON_QUESTION;
 }
 
 /**
@@ -113,10 +131,8 @@ function buildDescription(data: CheckResult, icons: CheckIcons): string {
     ${icons.deleteFileCount}${lang("critical_lost_warning").replace("%%", String(data.repoLastSnapshotRemoveList.length))}
     (${lang("file_type_sy").replace("%%", String(data.repoSYFileLostCount))}, ${lang("file_type_png").replace("%%", String(data.repoPNGFileLostCount))}, ${lang("file_type_jpg").replace("%%", String(data.repoJPGFileLostCount))})<br/>
     ${icons.delete3rdFileCount}${lang("3rd_lost_warning").replace("%%", String(data.repoLastSnapshotRemove3rdFileList.length))}<br/>
-    ${lang("critical_lost_detail")}<br/>
-    ${escapeHtml(JSON.stringify(data.repoLastSnapshotRemoveList))} <br/>
-    ${lang("3rd_lost_detail")}<br/>
-    ${escapeHtml(JSON.stringify(data.repoLastSnapshotRemove3rdFileList))}<br/>
+    ${buildFileTable(lang("critical_lost_detail"), data.repoLastSnapshotRemoveList)}
+    ${buildFileTable(lang("3rd_lost_detail"), data.repoLastSnapshotRemove3rdFileList)}
     `;
     if (data.snapshotNotEnough) {
         snapshotMsg = `${lang("snapshot_not_enough")}<br/>`;
@@ -132,9 +148,82 @@ function buildDescription(data: CheckResult, icons: CheckIcons): string {
         ${syncDesp}${lang("file_lost_warning_desp")}<br/>
         ${icons.assets}${lang("assets_lost_warning").replace("%%", String(data.assetsLostCount))} <br/>
         ${snapshotMsg}
+        ${buildContentChangeSection(data, icons)}
         <div class="b3-label__text" style="margin-top: 8px;">${lang("alert_fingerprint_hint")} <code class="fn__code">${escapeHtml(data.fingerprint)}</code></div>
     </div>
     `;
+}
+
+/**
+ * 渲染被移除文件的表格：列 = 标题 / 类型 / 路径，超长折叠。
+ * 所有单元格文本均转义，避免文件名里的 HTML 破坏对话框结构。
+ */
+function buildFileTable(caption: string, items: RemovedFileItem[]): string {
+    const header = `
+        <div class="og-fla-table-caption">${escapeHtml(caption)}</div>
+        <table class="og-fla-table">
+            <thead><tr>
+                <th>${escapeHtml(lang("table_col_title"))}</th>
+                <th>${escapeHtml(lang("table_col_type"))}</th>
+                <th>${escapeHtml(lang("table_col_path"))}</th>
+            </tr></thead>
+            <tbody>`;
+    if (items.length === 0) {
+        return `${header}
+            <tr><td colspan="3" class="og-fla-table-empty">${escapeHtml(lang("table_empty"))}</td></tr>
+            </tbody></table>`;
+    }
+    const shown = items.slice(0, TABLE_MAX_ROWS);
+    const rows = shown.map((item) => {
+        const lower = item.path.toLowerCase();
+        const ext = lower.split(".").pop() || "-";
+        const typeLabel = lower.startsWith("/assets") ? "assets" : `.${ext}`;
+        return `<tr>
+                <td title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</td>
+                <td>${escapeHtml(typeLabel)}</td>
+                <td title="${escapeHtml(item.path)}">${escapeHtml(item.path)}</td>
+            </tr>`;
+    }).join("");
+    const more = items.length > TABLE_MAX_ROWS
+        ? `<tr><td colspan="3" class="og-fla-table-empty">${escapeHtml(lang("table_more").replace("%%", String(items.length - TABLE_MAX_ROWS)))}</td></tr>`
+        : "";
+    return `${header}${rows}${more}</tbody></table>`;
+}
+
+/**
+ * 渲染内容变更段：仅在手动检查时可能有数据。
+ * 内核不支持 diffDocVersions 时给出说明；有明细时渲染块级变更统计表。
+ */
+function buildContentChangeSection(data: CheckResult, icons: CheckIcons): string {
+    if (data.contentChangeUnsupported) {
+        return `<div class="b3-label__text" style="margin-top: 8px;">${escapeHtml(lang("content_change_unsupported"))}</div>`;
+    }
+    if (data.contentChangeList.length === 0) {
+        return "";
+    }
+    const header = `
+        <div class="og-fla-table-caption">${icons.contentChange}${escapeHtml(lang("content_change_detail"))}</div>
+        <table class="og-fla-table og-fla-table-cc">
+            <thead><tr>
+                <th>${escapeHtml(lang("table_col_title"))}</th>
+                <th>${escapeHtml(lang("table_col_path"))}</th>
+                <th>${escapeHtml(lang("cc_col_deleted"))}</th>
+                <th>${escapeHtml(lang("cc_col_modified"))}</th>
+                <th>${escapeHtml(lang("cc_col_moved"))}</th>
+            </tr></thead>
+            <tbody>`;
+    const shown = data.contentChangeList.slice(0, TABLE_MAX_ROWS);
+    const rows = shown.map((item) => `<tr>
+                <td title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</td>
+                <td title="${escapeHtml(item.path)}">${escapeHtml(item.path)}</td>
+                <td>${item.deleted}</td>
+                <td>${item.modified}</td>
+                <td>${item.moved}</td>
+            </tr>`).join("");
+    const more = data.contentChangeList.length > TABLE_MAX_ROWS
+        ? `<tr><td colspan="5" class="og-fla-table-empty">${escapeHtml(lang("table_more").replace("%%", String(data.contentChangeList.length - TABLE_MAX_ROWS)))}</td></tr>`
+        : "";
+    return `${header}${rows}${more}</tbody></table>`;
 }
 
 /**
